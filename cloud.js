@@ -11,7 +11,7 @@ var SDK='10.14.1',CHUNK=420000,MAX_PROJECT=8*1024*1024;
 var config=window.LUNEXIA_FIREBASE_CONFIG||null;
 var quota=Number(window.LUNEXIA_CLOUD_QUOTA_BYTES)||20*1024*1024;
 var auth=null,db=null,fbUser=null,ready=false,initPromise=null,redirectPending=false,syncing=false,lastStatus='local',lastError='',timer=null,unsub=null,pendingMsg='',pendingOk=false;
-var modAuth=null,modApi=null,modPromise=null,mfaSecret=null,mfaQrUri='',mfaUiOpen=false,mfaRecoveryCodes=null,mfaStatusCache=null,adminStatusCache=null;
+var modAuth=null,modApi=null,modPromise=null,mfaSecret=null,mfaQrUri='',mfaUiOpen=false,mfaRecoveryCodes=null,mfaStatusCache=null,adminStatusCache=null,partnerStatusCache=null;
 function clone(o){try{return JSON.parse(JSON.stringify(o))}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function lang(){var l='';try{l=localStorage.getItem('lunexia.lang')||''}catch(e){}l=String(l).slice(0,2);return['pt','en','es'].indexOf(l)>=0?l:'pt'}
@@ -71,7 +71,7 @@ function initFirebase(){
   try{auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(function(){})}catch(e){}
   try{db.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
   ready=true;
-  auth.onAuthStateChanged(function(u){fbUser=u||null;mfaStatusCache=null;adminStatusCache=null;
+  auth.onAuthStateChanged(function(u){fbUser=u||null;mfaStatusCache=null;adminStatusCache=null;partnerStatusCache=null;
    var lu=localUser();
    /* Nunca sincroniza a conta local de uma pessoa na nuvem de outra. */
    if(u&&lu&&lu.firebaseUid&&lu.firebaseUid!==u.uid){signOutCloud();return}
@@ -679,6 +679,31 @@ function adminAccess(claims,verified,mfaCount){
  if(!mfaCount)missing.push('mfa');
  return{role:role,allowed:missing.length===0,missing:missing};
 }
+function partnerAccess(claims,verified,mfaCount){
+ if(!claims||claims.partner!==true)return{partner:false,allowed:false,missing:[]};
+ var missing=[];if(!verified)missing.push('email');if(!mfaCount)missing.push('mfa');
+ return{partner:true,allowed:missing.length===0,missing:missing};
+}
+function refreshPartnerStatus(){
+ return initModular().then(function(api){
+  if(!api||!modAuth.currentUser)return null;var user=modAuth.currentUser;
+  return user.getIdTokenResult(true).then(function(r){
+   var factors=[];try{factors=api.multiFactor(user).enrolledFactors||[]}catch(e){}
+   return partnerAccess(r&&r.claims,!!user.emailVerified,factors.length);
+  });
+ }).catch(function(){return null});
+}
+function partnerPanelHtml(){
+ if(!partnerStatusCache||!partnerStatusCache.partner)return '';
+ var a=partnerStatusCache;
+ var h='<div class="lx-cloud-mfa"><h4>🤝 '+esc(L('Acesso parceiro de teste','Partner test access','Acceso socio de prueba'))+'</h4>';
+ if(!a.allowed){h+='<p><small>'+esc(L('Acesso reconhecido, mas só abre com e-mail verificado e MFA ativo. Faltando: ','Access recognized, but it only opens with verified email and MFA on. Missing: ','Acceso reconocido, pero solo abre con correo verificado y MFA activo. Falta: ')+a.missing.join(', ')+'.')+'</small></p>'}
+ else{h+='<p><small>'+esc(L('Você pode testar como usuário comum e enviar feedback. Sem admin, dados de clientes, apagar, gastar, preços ou publicar. Acesso revogável.','You can test as a regular user and send feedback. No admin, client data, deletion, spending, pricing or publishing. Revocable access.','Puedes probar como usuario común y enviar comentarios. Sin admin, datos de clientes, borrar, gastar, precios ni publicar. Acceso revocable.'))+'</small></p>';
+ h+='<label>'+esc(L('Feedback do teste','Test feedback','Comentario de prueba'))+'<textarea data-partner-feedback maxlength="4000" rows="4"></textarea></label>';
+ h+='<div class="lx-cloud-actions"><button type="button" data-partner-send>'+esc(L('Enviar feedback','Send feedback','Enviar comentario'))+'</button></div>'}
+ h+='<div class="lx-cloud-actions"><button type="button" data-partner-refresh>'+esc(L('Conferir acesso de novo','Check access again','Revisar acceso de nuevo'))+'</button></div></div>';
+ return h;
+}
 function refreshAdminStatus(){
  return initModular().then(function(api){
   if(!api||!modAuth.currentUser)return null;
@@ -792,6 +817,7 @@ function panelHtml(){
   h+='<p>'+esc(fbUser.email||'')+'</p><div class="lx-cloud-actions"><button type="button" class="primary" data-cloud-sync>'+esc(L('Sincronizar agora','Sync now','Sincronizar ahora'))+'</button></div>';
   h+=mfaPanelHtml();
   h+=adminPanelHtml();
+  h+=partnerPanelHtml();
   h+='<div class="lx-cloud-danger"><p><strong>'+esc(L('Apagar só a nuvem','Delete only the cloud','Borrar solo la nube'))+'</strong><br><small>'+esc(L('Apaga os dados sincronizados. Sua conta e a cópia neste aparelho ficam.','Deletes synced data. Your account and the copy on this device stay.','Borra los datos sincronizados. Tu cuenta y la copia en este aparato quedan.'))+'</small></p>'+
      '<button type="button" data-cloud-delete>'+esc(L('Apagar só a nuvem','Delete only the cloud','Borrar solo la nube'))+'</button></div>';
   h+='<div class="lx-cloud-danger"><p><strong>'+esc(L('Apagar minha conta inteira','Delete my whole account','Borrar mi cuenta entera'))+'</strong><br><small>'+esc(L('Apaga conta, dados sincronizados e a cópia desta conta neste aparelho. Depois você pode criar outra conta.','Deletes the account, synced data and this account’s copy on this device. You can create another account afterwards.','Borra la cuenta, los datos sincronizados y la copia de esta cuenta en este aparato. Después puedes crear otra cuenta.'))+'</small></p>'+
@@ -853,6 +879,22 @@ function wirePanel(box){
   return refreshAdminStatus().then(function(a){adminStatusCache=a||{role:'',allowed:false,missing:[]};renderPanels(true);
    msg(adminStatusCache.role?L('Papel conferido: '+adminStatusCache.role+'.','Role checked: '+adminStatusCache.role+'.','Rol revisado: '+adminStatusCache.role+'.')
     :L('Nenhum papel admin nesta conta ainda.','No admin role on this account yet.','Ningún rol admin en esta cuenta aún.'),true)});
+ }));
+ if(fbUser&&!partnerStatusCache){
+  partnerStatusCache={partner:false,allowed:false,missing:[],loading:true};
+  refreshPartnerStatus().then(function(a){partnerStatusCache=a||{partner:false,allowed:false,missing:[]};renderPanels(true)});
+ }
+ var partnerRefresh=box.querySelector('[data-partner-refresh]');
+ if(partnerRefresh)partnerRefresh.addEventListener('click',busy(function(){
+  return refreshPartnerStatus().then(function(a){partnerStatusCache=a||{partner:false,allowed:false,missing:[]};renderPanels(true);
+   msg(partnerStatusCache.allowed?L('Acesso parceiro ativo.','Partner access active.','Acceso socio activo.'):L('Acesso parceiro ainda não ativo nesta conta.','Partner access not active on this account yet.','Acceso socio aún no activo en esta cuenta.'),true)});
+ }));
+ var partnerSend=box.querySelector('[data-partner-send]');
+ if(partnerSend)partnerSend.addEventListener('click',busy(function(){
+  var ta=box.querySelector('[data-partner-feedback]');var text=ta?ta.value.trim():'';
+  if(!text)throw{code:'partner/empty-feedback'};
+  if(!partnerStatusCache||!partnerStatusCache.allowed)throw{code:'partner/not-allowed'};
+  return db.collection('partnerFeedback').add({by:fbUser.uid,text:text.slice(0,4000),createdAt:window.firebase.firestore.FieldValue.serverTimestamp()}).then(function(){msg(L('Feedback enviado. Obrigada!','Feedback sent. Thank you!','Comentario enviado. ¡Gracias!'),true)});
  }));
  var qrEl=box.querySelector('[data-mfa-qr]');if(qrEl&&mfaQrUri)drawQr(qrEl,mfaQrUri);
  function startEnroll(password){
@@ -1036,7 +1078,7 @@ window.LunexiaCloud={
  version:'187',configured:function(){return validConfig(config)},user:function(){return fbUser?{uid:fbUser.uid,email:fbUser.email||''}:null},
  status:function(){return{status:lastStatus,error:lastError,configured:validConfig(config),signedIn:!!fbUser,quota:quota}},
  signInGoogle:signInGoogle,signInGoogleRedirect:signInGoogleRedirect,signInEmail:signInEmail,createOrSignInEmail:createOrSignInEmail,resetPassword:resetPassword,signOut:signOutCloud,friendlyError:friendlyError,deleteAccount:deleteAccount,
- syncNow:syncNow,deleteCloudData:deleteCloudData,renderPanels:renderPanels,mfaStatus:function(){return mfaStatusCache},adminStatus:function(){return adminStatusCache},initModular:initModular,
- _test:{validConfig:validConfig,friendlyError:friendlyError,makeRecoveryCodes:makeRecoveryCodes,sha256Hex:sha256Hex,mfaPanelHtml:mfaPanelHtml,adminAccess:adminAccess,adminPanelHtml:adminPanelHtml,androidShellVersion:androidShellVersion,isAndroidWebView:isAndroidWebView,stripSecrets:stripSecrets,cleanProject:cleanProject,eligible:eligible,chunksOf:chunksOf,hash:hash,conflictCopy:conflictCopy}
+ syncNow:syncNow,deleteCloudData:deleteCloudData,renderPanels:renderPanels,mfaStatus:function(){return mfaStatusCache},adminStatus:function(){return adminStatusCache},partnerStatus:function(){return partnerStatusCache},initModular:initModular,
+ _test:{validConfig:validConfig,friendlyError:friendlyError,makeRecoveryCodes:makeRecoveryCodes,sha256Hex:sha256Hex,mfaPanelHtml:mfaPanelHtml,adminAccess:adminAccess,adminPanelHtml:adminPanelHtml,partnerAccess:partnerAccess,partnerPanelHtml:partnerPanelHtml,androidShellVersion:androidShellVersion,isAndroidWebView:isAndroidWebView,stripSecrets:stripSecrets,cleanProject:cleanProject,eligible:eligible,chunksOf:chunksOf,hash:hash,conflictCopy:conflictCopy}
 };
 })();

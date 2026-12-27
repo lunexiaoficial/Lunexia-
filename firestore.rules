@@ -18,6 +18,12 @@ service cloud.firestore {
     function isChefe() { return adminRole() == 'chefe'; }
     function isGerente() { return adminRole() == 'gerente'; }
     function isAdmin() { return isChefe() || isGerente(); }
+    function isPartner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && 'partner' in request.auth.token
+        && request.auth.token.partner == true;
+    }
     function validProject() {
       return request.resource.data.schema == 1
         && request.resource.data.id is string
@@ -58,6 +64,17 @@ service cloud.firestore {
       allow create: if isAdmin()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.role == adminRole();
+      allow update, delete: if isChefe();
+    }
+    // Parceiro de teste: só envia o próprio feedback; admin lê. Sem admin/dados.
+    match /partnerFeedback/{docId} {
+      allow read: if isAdmin();
+      allow create: if isPartner()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 4000
+        && request.resource.data.keys().hasOnly(['by','text','createdAt']);
       allow update, delete: if isChefe();
     }
     match /{document=**} {

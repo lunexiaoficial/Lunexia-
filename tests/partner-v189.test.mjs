@@ -1,0 +1,12 @@
+import fs from 'node:fs';import assert from 'node:assert';
+const src=fs.readFileSync('cloud.js','utf8'),rules=fs.readFileSync('firestore.rules','utf8');
+assert(!/@gmail\.com/.test(src),'sem emails no bundle');
+const fn=src.match(/function partnerAccess\(claims,verified,mfaCount\)\{[\s\S]*?\n\}/)[0];
+const partnerAccess=eval('('+fn.replace('function partnerAccess','function')+')');
+assert.deepEqual(partnerAccess({},true,1),{partner:false,allowed:false,missing:[]});
+assert.deepEqual(partnerAccess({partner:true},true,1),{partner:true,allowed:true,missing:[]});
+assert.deepEqual(partnerAccess({partner:true},false,0),{partner:true,allowed:false,missing:['email','mfa']});
+assert.deepEqual(partnerAccess({admin:'chefe'},true,1).partner,false);
+assert(rules.includes('partnerFeedback')&&rules.includes('isPartner()')&&rules.includes("allow read: if isAdmin()"));
+assert(src.includes('partnerPanelHtml')&&src.includes('Sem admin'));
+console.log('partner-v189 ok 7/7');

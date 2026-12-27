@@ -1,8 +1,8 @@
 {
   "product": "Lunexia",
-  "version": 188,
-  "cache": "lunexia-v188",
+  "version": 189,
+  "cache": "lunexia-v189",
   "minAndroidShell": "2.0",
   "androidShell": "2.1",
-  "note": "Botao Verificar atualizacao + Atualizar agora com carregando/carregou versao atual e nova, sem loop e dados preservados. Cidade renumerar v189+."
+  "note": "Acesso parceiro teste revogavel sem admin/senha, feedback proprio. Cidade renumerar v190+."
 }

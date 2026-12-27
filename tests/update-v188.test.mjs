@@ -1,11 +1,11 @@
 import fs from 'node:fs';import assert from 'node:assert';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const v=JSON.parse(read('version.json'));assert.equal(v.version,188);assert.equal(v.cache,'lunexia-v188');
-assert.match(read('config.js'),/LUNEXIA_VERSION = 188/);
-assert.match(read('sw.js'),/lunexia-v188/);
+const v=JSON.parse(read('version.json'));assert.equal(v.version,189);assert.equal(v.cache,'lunexia-v189');
+assert.match(read('config.js'),/LUNEXIA_VERSION = 189/);
+assert.match(read('sw.js'),/lunexia-v189/);
 const pwa=read('pwa.js'),settings=read('settings.js'),app=read('app.html');
 for(const x of ['Verificar atualização','Atualizar agora','Carregando… verificando atualização','Carregou: você já está na última versão','Carregou: nova versão','data-lx-update-state','data-lx-update-now'])assert.ok(settings.includes(x),x);
 for(const x of ['LunexiaUpdates','lunexia:update-state',"setUpdateState('checking'","setUpdateState('latest'","setUpdateState('new'","setUpdateState('applying'","setUpdateState('loaded'","cache:'no-store'",'shouldAutoReload','caches.delete','lxv'])assert.ok(pwa.includes(x),x);
 assert.ok(!/localStorage\.clear|indexedDB\.deleteDatabase/.test(pwa),'dados preservados');
-assert.match(app,/pwa\.js\?v=188/);assert.match(app,/settings\.js\?v=188/);assert.match(app,/config\.js\?v=188/);
-console.log('update-v188 ok');
+assert.match(app,/pwa\.js\?v=189/);assert.match(app,/settings\.js\?v=189/);assert.match(app,/config\.js\?v=189/);
+console.log('update-v189 ok');
