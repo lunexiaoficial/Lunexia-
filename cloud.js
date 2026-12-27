@@ -844,7 +844,7 @@ function wirePanel(box){
   msg(L('Aguarde um instante…','Just a moment…','Espera un momento…'),true);
   Promise.resolve().then(fn).then(function(){
    if(!pendingMsg||pendingMsg.indexOf('Aguarde')===0||pendingMsg.indexOf('Just a')===0||pendingMsg.indexOf('Espera')===0){pendingMsg='';pendingOk=false}
-  }).catch(function(e){msg(friendlyError(e),false)}).then(function(){renderPanels()})}}
+  }).catch(function(e){msg(friendlyError(e),false)}).then(function(){renderPanels(true)})}}
  var sync=box.querySelector('[data-cloud-sync]');
  if(sync)sync.addEventListener('click',busy(function(){
   var m=loadMeta();m.syncPaused=false;saveMeta(m);return syncNow(false).then(function(){msg(L('Sincronização concluída.','Sync complete.','Sincronización completa.'),true)});
@@ -899,7 +899,7 @@ function wirePanel(box){
   var ta=box.querySelector('[data-partner-feedback]');var text=ta?ta.value.trim():'';
   if(!text)throw{code:'partner/empty-feedback'};
   if(!partnerStatusCache||!partnerStatusCache.allowed)throw{code:'partner/not-allowed'};
-  return db.collection('partnerFeedback').add({by:fbUser.uid,text:text.slice(0,4000),createdAt:window.firebase.firestore.FieldValue.serverTimestamp()}).then(function(){msg(L('Feedback enviado. Obrigada!','Feedback sent. Thank you!','Comentario enviado. ¡Gracias!'),true)});
+  return db.collection('partnerFeedback').add({by:fbUser.uid,text:text.slice(0,4000),createdAt:window.firebase.firestore.FieldValue.serverTimestamp()}).then(function(){if(ta)ta.value='';msg(L('Feedback enviado. Obrigada!','Feedback sent. Thank you!','Comentario enviado. ¡Gracias!'),true)});
  }));
  var qrEl=box.querySelector('[data-mfa-qr]');if(qrEl&&mfaQrUri)drawQr(qrEl,mfaQrUri);
  function startEnroll(password){
@@ -991,9 +991,57 @@ function wirePanel(box){
   deleteLocalAccountData();location.reload();
  });
 }
+/* v191: redesenhar o painel destroi o campo e fecha o teclado no celular.
+   Enquanto a pessoa digita (campo focado ou senha/codigo ja digitado),
+   redesenho comum (intervalo de 2,5s/status) e adiado; redesenho forcado
+   (transicao/erro) preserva valor, foco e cursor de cada campo. */
+function panelFieldKey(el){
+ var form=el.closest?el.closest('form'):null,formKey='';
+ if(form){for(var i=0;i<form.attributes.length;i++){var a=form.attributes[i];if(a.name.indexOf('data-')===0){formKey=a.name;break}}}
+ var own='';
+ for(var j=0;j<el.attributes.length;j++){var b=el.attributes[j];if(b.name.indexOf('data-')===0){own=b.name;break}}
+ return formKey+'|'+(el.name||own||el.type||el.tagName);
+}
+function panelEditing(){
+ var editing=false;
+ document.querySelectorAll('[data-lx-cloud-panel]').forEach(function(box){
+  if(editing)return;
+  var ae=document.activeElement;
+  if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))editing=true;
+  else box.querySelectorAll('input').forEach(function(inp){
+   if(inp.value&&(inp.type==='password'||inp.name==='code'||inp.name==='password'))editing=true;
+  });
+ });
+ return editing;
+}
+function capturePanelFields(box){
+ var saved={};
+ box.querySelectorAll('input,textarea,select').forEach(function(el){
+  var key=panelFieldKey(el);
+  saved[key]={value:el.value,focused:document.activeElement===el,
+   start:(typeof el.selectionStart==='number'?el.selectionStart:null),
+   end:(typeof el.selectionEnd==='number'?el.selectionEnd:null)};
+ });
+ return saved;
+}
+function restorePanelFields(box,saved){
+ box.querySelectorAll('input,textarea,select').forEach(function(el){
+  var s=saved[panelFieldKey(el)];
+  if(!s)return;
+  if(s.value)el.value=s.value;
+  if(s.focused){
+   try{el.focus({preventScroll:true})}catch(e){el.focus()}
+   if(s.start!==null&&el.setSelectionRange){try{el.setSelectionRange(s.start,s.end)}catch(e){}}
+  }
+ });
+}
 function renderPanels(force){
+ if(!force&&panelEditing())return;
  if(mfaUiOpen&&!force&&document.querySelector('[data-lx-cloud-panel]'))return;
- document.querySelectorAll('[data-lx-cloud-panel]').forEach(function(box){box.innerHTML=panelHtml();wirePanel(box)});
+ document.querySelectorAll('[data-lx-cloud-panel]').forEach(function(box){
+  var saved=capturePanelFields(box);
+  box.innerHTML=panelHtml();wirePanel(box);restorePanelFields(box,saved);
+ });
 }
 function injectPanels(){
  /* v132: nada na entrada/criar/login/recuperar. Só Configurações → Conta/Privacidade. */

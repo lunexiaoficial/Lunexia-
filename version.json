@@ -1,8 +1,8 @@
 {
   "product": "Lunexia",
-  "version": 190,
-  "cache": "lunexia-v190",
+  "version": 191,
+  "cache": "lunexia-v191",
   "minAndroidShell": "2.0",
   "androidShell": "2.1",
-  "note": "Vice-chefe Rhuan admin revogavel (Amanda chefe > vice-chefe > gerente), claim apos conta verificada+MFA. Cidade renumerar v191+."
+  "note": "Correcao digitacao MFA: painel nao redesenha enquanto digita, preserva foco/valor/cursor. Cidade renumerar v192+."
 }
