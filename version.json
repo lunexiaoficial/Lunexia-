@@ -1,8 +1,8 @@
 {
   "product": "Lunexia",
-  "version": 191,
-  "cache": "lunexia-v191",
+  "version": 192,
+  "cache": "lunexia-v192",
   "minAndroidShell": "2.0",
   "androidShell": "2.1",
-  "note": "Correcao digitacao MFA: painel nao redesenha enquanto digita, preserva foco/valor/cursor. Cidade renumerar v192+."
+  "note": "Notificacoes so apos conta criada e so da conta de cada usuario (chave por conta, sem visitante, sem vazar entre contas). Inclui v191 digitacao MFA. Cidade renumerar v193+."
 }

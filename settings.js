@@ -287,12 +287,16 @@ function bindPanel(panel,key){
  }
  var perm=panel.querySelector('[data-lx-notify-permission]');
  if(perm)perm.addEventListener('click',function(){
+  if(!(window.LunexiaNotifications&&window.LunexiaNotifications.accountId&&window.LunexiaNotifications.accountId())){
+   status(panel,L('As notificações começam depois que sua conta é criada, e são só da sua conta.','Notifications start after your account is created, and they are only for your account.','Las notificaciones empiezan después de crear tu cuenta, y son solo de tu cuenta.'));return;}
   if(!('Notification' in window)){status(panel,L('Este navegador não suporta notificações.','This browser does not support notifications.','Este navegador no admite notificaciones.'));return;}
   Notification.requestPermission().then(function(result){
    status(panel,L('Permissão de notificações: ','Notification permission: ','Permiso de notificaciones: ')+result);
    render(key,true);});});
  var test=panel.querySelector('[data-lx-notify-test]');
  if(test)test.addEventListener('click',function(){
+  if(!(window.LunexiaNotifications&&window.LunexiaNotifications.accountId&&window.LunexiaNotifications.accountId())){
+   status(panel,L('As notificações começam depois que sua conta é criada, e são só da sua conta.','Notifications start after your account is created, and they are only for your account.','Las notificaciones empiezan después de crear tu cuenta, y son solo de tu cuenta.'));return;}
   var p=prefs();
   if(p.vibration&&navigator.vibrate)navigator.vibrate(80);
   if(p.sound){try{var ctx=new (window.AudioContext||window.webkitAudioContext)();

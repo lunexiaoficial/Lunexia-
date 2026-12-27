@@ -42,5 +42,5 @@ window.LUNEXIA_CLOUD_QUOTA_BYTES = 20 * 1024 * 1024;
    habilitar TOTP). Sem SMS/Blaze. */
 window.LUNEXIA_MFA_TOTP = true;
 
-window.LUNEXIA_VERSION = 191;
+window.LUNEXIA_VERSION = 192;
 window.LUNEXIA_MIN_ANDROID_SHELL = '2.0';
