@@ -61,6 +61,7 @@ function icon(name){return window.LunexiaIcons?window.LunexiaIcons.svg(name,'sma
    Conta / Preferências / Feedback e sobre, linhas com valor e setinha. */
 function sections(){return [
  {key:'account',group:'account',icon:'lunia',title:L('Editar perfil / Administrar conta','Edit profile / Manage account','Editar perfil / Administrar cuenta')},
+ {key:'security',group:'account',icon:'drafts',title:L('Segurança / MFA','Security / MFA','Seguridad / MFA')},
  {key:'language',group:'prefs',icon:'search',title:L('Idioma do aplicativo','App language','Idioma de la aplicación')},
  {key:'appearance',group:'prefs',icon:'design',title:L('Aparência','Appearance','Apariencia')},
  {key:'lunia',group:'prefs',icon:'lunia',title:L('Robotinha','Robotinha','Robotita')},
@@ -79,6 +80,7 @@ function groupTitle(g){
 function sectionValue(key){
  var acc=account(),p=prefs();
  if(key==='account')return acc.email||acc.name||L('Visitante','Guest','Visitante');
+ if(key==='security')return L('Verificação e MFA','Verification & MFA','Verificación y MFA');
  if(key==='language')return lang()==='en'?'English':(lang()==='es'?'Español':'Português (Brasil)');
  if(key==='appearance')return p.theme==='light'?L('Claro','Light','Claro'):(p.theme==='aurora'?'Aurora':L('Lunar','Lunar','Lunar'));
  if(key==='accessibility')return (p.fontScale||100)+'%';
@@ -151,6 +153,8 @@ function panelHTML(key){
   '<dt>'+L('Tipo de acesso','Access type','Tipo de acceso')+'</dt><dd>'+(acc.id==='guest'?L('Visitante (só neste navegador)','Guest (this browser only)','Visitante (solo en este navegador)'):L('Conta Lunexia sincronizada automaticamente','Lunexia account synced automatically','Cuenta Lunexia sincronizada automáticamente'))+'</dd></dl>'+
   '<div data-lx-account-slot></div><div class="lx-set-actions">'+
   '<button type="button" class="primary-btn" data-lx-open-account>'+L('Minha conta / trocar de conta','My account / switch account','Mi cuenta / cambiar de cuenta')+'</button></div>';
+ if(key==='security')return '<h3>'+L('Segurança / MFA','Security / MFA','Seguridad / MFA')+'</h3><p>'+
+  L('Aqui ficam a verificação do seu e-mail e a verificação em duas etapas (MFA) da sua conta. Se o e-mail de verificação não chegou, use o botão Reenviar verificação no bloco abaixo e confira spam/lixo eletrônico.','Here are your email verification and two-step verification (MFA). If the verification email did not arrive, use Resend verification below and check spam/junk.','Aquí están la verificación de tu correo y la verificación en dos pasos (MFA). Si el correo no llegó, usa Reenviar verificación abajo y revisa spam.')+'</p>';
  if(key==='language')return '<h3>'+L('Idioma','Language','Idioma')+'</h3><p>'+
   L('Escolha entre todos os idiomas disponíveis. A troca vale para a interface e para a Lunia, sem perder seus projetos.',
     'Choose from all available languages. It applies to the interface and Lunia, without losing your projects.',

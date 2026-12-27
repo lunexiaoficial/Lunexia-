@@ -631,7 +631,7 @@ function friendlyError(e){
  if(code.indexOf('cancelled-popup')>=0)return L('Entrada com Google cancelada. Toque de novo quando quiser.','Google sign-in cancelled. Tap again whenever you like.','Entrada con Google cancelada. Toca de nuevo cuando quieras.');
  if(code.indexOf('unauthorized-domain')>=0)return L('Este endereço ainda não foi liberado para login Google na nuvem. Avise o suporte da Lunexia.','This address is not yet allowed for Google cloud sign-in. Please tell Lunexia support.','Esta dirección aún no está liberada para entrar con Google en la nube. Avisa al soporte de Lunexia.');
  if(code.indexOf('popup-closed')>=0)return L('Janela do Google fechada antes de concluir.','Google window closed before finishing.','Ventana de Google cerrada antes de terminar.');
- if(code.indexOf('email-already')>=0)return L('Este e-mail já tem conta. Toque em Entrar.','This email already has an account. Tap Sign in.','Este correo ya tiene cuenta. Toca Entrar.');
+ if(code.indexOf('email-already-in-use')>=0)return L('Esse e-mail já pertence a uma conta. Se for o de recuperação, use outro e-mail; se for o seu, toque em Entrar.','That email already belongs to an account. If it is the recovery email, use another; if it is yours, tap Sign in.','Ese correo ya pertenece a una cuenta. Si es el de recuperación, usa otro; si es el tuyo, toca Entrar.');
  if(code.indexOf('wrong-password')>=0||code.indexOf('invalid-credential')>=0)return L('E-mail ou senha incorretos.','Incorrect email or password.','Correo o contraseña incorrectos.');
  if(code.indexOf('weak-password')>=0)return L('Senha fraca: use 8+ caracteres com maiúscula, minúscula, número e símbolo.','Weak password: use 8+ characters with upper, lower, number and symbol.','Contraseña débil: usa 8+ caracteres con mayúscula, minúscula, número y símbolo.');
  if(code.indexOf('requires-recent-login')>=0)return L('Por segurança, confirme sua senha/Google para continuar.','For safety, confirm your password/Google to continue.','Por seguridad, confirma tu contraseña/Google para continuar.');
@@ -651,6 +651,9 @@ function friendlyError(e){
  if(code.indexOf('maximum-second-factor')>=0)return L('Limite de autenticadores atingido nesta conta. Desative o atual antes de cadastrar outro.','Authenticator limit reached on this account. Disable the current one before adding another.','Límite de autenticadores alcanzado en esta cuenta. Desactiva el actual antes de registrar otro.');
  if(code.indexOf('mfa-unsupported')>=0)return L('O segundo fator desta conta não é por aplicativo autenticador. Fale com o suporte da Lunexia.','This account second factor is not an authenticator app. Please contact Lunexia support.','El segundo factor de esta cuenta no es por aplicación autenticadora. Habla con el soporte de Lunexia.');
  if(code.indexOf('operation-not-allowed')>=0&&pendingMsg.indexOf('MFA')>=0)return L('MFA ainda não liberado no projeto da Lunexia. Avise o suporte.','MFA is not enabled in the Lunexia project yet. Please tell support.','MFA aún no está liberado en el proyecto de Lunexia. Avisa al soporte.');
+ if(code.indexOf('invalid-recovery-email')>=0)return L('Digite um e-mail de recuperação válido.','Enter a valid recovery email.','Escribe un correo de recuperación válido.');
+ if(code.indexOf('same-email')>=0)return L('Esse já é o e-mail da conta. Use Reenviar verificação ou outro e-mail de recuperação.','That is already the account email. Use Resend verification or another recovery email.','Ese ya es el correo de la cuenta. Usa Reenviar verificación u otro correo de recuperación.');
+ if(code.indexOf('invalid-recovery-phone')>=0)return L('Digite um número de celular válido com DDD.','Enter a valid mobile number with area code.','Escribe un número de celular válido con código de área.');
  if(code.indexOf('too-many-requests')>=0)return L('Muitas tentativas agora. Aguarde alguns minutos e tente de novo.','Too many attempts now. Wait a few minutes and try again.','Demasiados intentos ahora. Espera unos minutos e inténtalo de nuevo.');
  if(code.indexOf('network')>=0)return L('Sem internet agora. Tente de novo.','Offline now. Try again.','Sin internet ahora. Inténtalo de nuevo.');
  return L('Não consegui concluir agora. Tente de novo.','Could not finish now. Try again.','No pude terminar ahora. Inténtalo de nuevo.');
@@ -741,6 +744,38 @@ function adminPanelHtml(){
  return h+'</div>';
 }
 
+
+/* v193: verificacao de e-mail visivel no topo da conta, sem depender do
+   estado do MFA carregar. Reenviar + conferir depois de tocar no link. */
+function emailVerifyHtml(){
+ if(!fbUser)return '';
+ if(fbUser.emailVerified)return '<p class="lx-cloud-ok">✅ '+esc(L('E-mail verificado: ','Email verified: ','Correo verificado: ')+esc(fbUser.email||''))+'</p>';
+ return '<div class="lx-cloud-danger" data-email-verify><p><strong>✉️ '+esc(L('E-mail ainda não verificado','Email not verified yet','Correo aún no verificado'))+'</strong><br><small>'+
+  esc(L('Enviamos um link para ','We sent a link to ','Enviamos un enlace a '))+esc(fbUser.email||'')+
+  esc(L('. Se não chegou, confira spam/lixo eletrônico e toque em Reenviar verificação. Depois de tocar no link do e-mail, volte e toque em Já verifiquei — conferir. Sem verificar, o MFA não ativa.','. If it did not arrive, check spam/junk and tap Resend verification. After tapping the email link, come back and tap I verified — check. MFA cannot be enabled until verified.','. Si no llegó, revisa spam y toca Reenviar verificación. Después de tocar el enlace, vuelve y toca Ya verifiqué — revisar. Sin verificar, el MFA no se activa.'))+
+  '</small></p><div class="lx-cloud-actions"><button type="button" class="primary" data-mfa-verify-email>'+esc(L('Reenviar verificação','Resend verification','Reenviar verificación'))+'</button>'+
+  '<button type="button" data-email-check>'+esc(L('Já verifiquei — conferir','I verified — check','Ya verifiqué — revisar'))+'</button></div>'+
+  recoveryVerifyHtml()+'</div>';
+}
+/* v193: se o e-mail nao chega, alternativas reais e seguras:
+   - e-mail de recuperacao: verifyBeforeUpdateEmail manda o link para o
+     novo e-mail; ao confirmar, ele vira o e-mail verificado da conta;
+   - numero de recuperacao: sem SMS (plano gratuito nao envia SMS);
+     salva o numero e abre o WhatsApp do suporte para ajuda manual. */
+function recoveryVerifyHtml(){
+ var lu=localUser()||{};
+ var recEmail=esc(lu.recoveryEmail||''),recPhone=esc(lu.recoveryPhone||lu.phone||'');
+ return '<div data-email-recovery><p><strong>'+esc(L('Não chegou o e-mail? Use uma alternativa:','Email did not arrive? Use an alternative:','¿No llegó el correo? Usa una alternativa:'))+'</strong></p>'+
+  '<label>'+esc(L('E-mail de recuperação','Recovery email','Correo de recuperación'))+
+  '<input name="recoveryEmailInput" type="email" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" value="'+recEmail+'"></label>'+
+  '<small>'+esc(L('Enviamos o link de verificação para esse e-mail. Ao tocar no link, ele passa a ser o e-mail verificado da sua conta.','We send the verification link to that email. When you tap it, it becomes your account verified email.','Enviamos el enlace de verificación a ese correo. Al tocarlo, pasa a ser el correo verificado de tu cuenta.'))+'</small>'+
+  '<div class="lx-cloud-actions"><button type="button" data-recovery-email-send>'+esc(L('Enviar verificação para e-mail de recuperação','Send verification to recovery email','Enviar verificación al correo de recuperación'))+'</button></div>'+
+  '<label>'+esc(L('Número de celular de recuperação','Recovery mobile number','Número de celular de recuperación'))+
+  '<input name="recoveryPhoneInput" type="tel" autocomplete="tel" inputmode="tel" placeholder="(38) 99999-9999" value="'+recPhone+'"></label>'+
+  '<small>'+esc(L('Não enviamos código por SMS. Salvamos seu número e abrimos o WhatsApp do suporte da Lunexia para ajudar você a verificar a conta.','We do not send SMS codes. We save your number and open Lunexia support on WhatsApp to help verify your account.','No enviamos código por SMS. Guardamos tu número y abrimos el WhatsApp de soporte de Lunexia para ayudarte a verificar la cuenta.'))+'</small>'+
+  '<div class="lx-cloud-actions"><button type="button" data-recovery-phone-help>'+esc(L('Salvar número e pedir ajuda no WhatsApp','Save number and ask for help on WhatsApp','Guardar número y pedir ayuda por WhatsApp'))+'</button></div></div>';
+}
+function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim())}
 function mfaPanelHtml(){
  var h='<div class="lx-cloud-danger"><p><strong>🔐 '+esc(L('Segurança — verificação em duas etapas (MFA)','Security — two-step verification (MFA)','Seguridad — verificación en dos pasos (MFA)'))+'</strong><br><small>'+
   esc(L('Opcional. Com o MFA ativo, além da senha/Google, a entrada pede um código de 6 dígitos do seu aplicativo autenticador (Google Authenticator, Authy etc.). Sem SMS e sem custo.','Optional. With MFA on, sign-in also asks for a 6-digit code from your authenticator app (Google Authenticator, Authy etc.), besides password/Google. No SMS, no cost.','Opcional. Con MFA activo, además de la contraseña/Google, la entrada pide un código de 6 dígitos de tu aplicación autenticadora (Google Authenticator, Authy etc.). Sin SMS y sin costo.'))+'</small></p>';
@@ -759,10 +794,10 @@ function mfaPanelHtml(){
   return h+'</div>';
  }
  if(!mfaStatusCache){
-  return h+'<p><small>'+esc(L('Conferindo o estado do MFA…','Checking MFA status…','Revisando el estado del MFA…'))+'</small></p></div>';
+  return h+emailVerifyHtml()+'<p><small>'+esc(L('Conferindo o estado do MFA…','Checking MFA status…','Revisando el estado del MFA…'))+'</small></p></div>';
  }
  if(mfaStatusCache.unavailable){
-  return h+'<p><small>'+esc(L('Não consegui carregar o módulo de segurança agora. Confira a internet e reabra as Configurações.','Could not load the security module now. Check your connection and reopen Settings.','No pude cargar el módulo de seguridad ahora. Revisa internet y reabre la Configuración.'))+'</small></p></div>';
+  return h+emailVerifyHtml()+'<p><small>'+esc(L('Não consegui carregar o módulo de segurança agora. Confira a internet e reabra as Configurações.','Could not load the security module now. Check your connection and reopen Settings.','No pude cargar el módulo de seguridad ahora. Revisa internet y reabre la Configuración.'))+'</small></p></div>';
  }
  var factors=mfaStatusCache.factors||[];
  var providers=(fbUser.providerData||[]).map(function(x){return x.providerId});
@@ -776,9 +811,7 @@ function mfaPanelHtml(){
   h+=reauthFields(L('Desativar MFA','Disable MFA','Desactivar MFA'),'data-mfa-disable-form');
   h+='<div class="lx-cloud-actions"><button type="button" data-mfa-new-codes>'+esc(L('Gerar novos códigos de recuperação','Generate new recovery codes','Generar nuevos códigos de recuperación'))+'</button></div>';
  }else{
-  if(!mfaStatusCache.verified){
-   h+='<p><small>'+esc(L('Para ativar, primeiro confirme seu e-mail pelo link que enviamos.','To enable it, first verify your email using the link we sent.','Para activarlo, primero confirma tu correo con el enlace que enviamos.'))+'</small></p><div class="lx-cloud-actions"><button type="button" data-mfa-verify-email>'+esc(L('Enviar link de verificação','Send verification link','Enviar enlace de verificación'))+'</button></div>';
-  }
+  if(!mfaStatusCache.verified)h+=emailVerifyHtml();
   h+=reauthFields(L('Ativar MFA com autenticador','Enable MFA with authenticator','Activar MFA con autenticador'),'data-mfa-enable-form');
  }
  return h+'</div>';
@@ -820,6 +853,7 @@ function panelHtml(){
  h+='<small>'+esc(L('Limite gratuito inicial: ','Free initial limit: ','Límite gratuito inicial: ')+fmtBytes(quota)+' · '+L('usado nesta conta: ','used in this account: ','usado en esta cuenta: ')+fmtBytes(used)+'. '+L('Arquivo pesado acima do limite fica só neste aparelho, com aviso.','Heavy files above the limit stay only on this device, with a notice.','Archivo pesado sobre el límite queda solo en este aparato, con aviso.'))+'</small>';
  if(fbUser){
   h+='<p>'+esc(fbUser.email||'')+'</p><div class="lx-cloud-actions"><button type="button" class="primary" data-cloud-sync>'+esc(L('Sincronizar agora','Sync now','Sincronizar ahora'))+'</button></div>';
+  h+=emailVerifyHtml();
   h+=mfaPanelHtml();
   h+=adminPanelHtml();
   h+=partnerPanelHtml();
@@ -925,13 +959,53 @@ function wirePanel(box){
  if(enableForm)enableForm.addEventListener('submit',busy(function(){return startEnroll(enableForm.password.value)}));
  var enableBtn=box.querySelector('[data-mfa-enable-form-btn]');
  if(enableBtn)enableBtn.addEventListener('click',busy(function(){return startEnroll('')}));
- var verifyBtn=box.querySelector('[data-mfa-verify-email]');
- if(verifyBtn)verifyBtn.addEventListener('click',busy(function(){
+ box.querySelectorAll('[data-mfa-verify-email]').forEach(function(verifyBtn){verifyBtn.addEventListener('click',busy(function(){
   return initModular().then(function(api){
    if(!api||!modAuth.currentUser)throw{code:'lunexia/cloud-unavailable'};
-   return api.sendEmailVerification(modAuth.currentUser);
-  }).then(function(){msg(L('Link de verificação enviado para seu e-mail.','Verification link sent to your email.','Enlace de verificación enviado a tu correo.'),true)});
- }));
+   return modAuth.currentUser.reload().then(function(){
+    if(modAuth.currentUser.emailVerified){if(fbUser)fbUser.emailVerified=true;mfaStatusCache=null;msg(L('Seu e-mail já está verificado. ✅','Your email is already verified. ✅','Tu correo ya está verificado. ✅'),true);return null}
+    return api.sendEmailVerification(modAuth.currentUser).then(function(){
+     msg(L('Verificação reenviada para '+(modAuth.currentUser.email||'seu e-mail')+'. Confira a caixa de entrada e o spam/lixo eletrônico; pode levar alguns minutos.','Verification resent to '+(modAuth.currentUser.email||'your email')+'. Check inbox and spam/junk; it may take a few minutes.','Verificación reenviada a '+(modAuth.currentUser.email||'tu correo')+'. Revisa la bandeja y spam; puede tardar unos minutos.'),true)});
+   });
+  });
+ }))});
+ box.querySelectorAll('[data-email-check]').forEach(function(checkBtn){checkBtn.addEventListener('click',busy(function(){
+  return initModular().then(function(api){
+   if(!api||!modAuth.currentUser)throw{code:'lunexia/cloud-unavailable'};
+   return modAuth.currentUser.reload();
+  }).then(function(){
+   var ok=!!(modAuth.currentUser&&modAuth.currentUser.emailVerified);
+   if(fbUser)fbUser.emailVerified=ok;
+   mfaStatusCache=null;adminStatusCache=null;partnerStatusCache=null;
+   msg(ok?L('E-mail verificado! ✅ Agora ative o MFA no bloco Segurança abaixo.','Email verified! ✅ Now enable MFA in the Security block below.','¡Correo verificado! ✅ Ahora activa el MFA en el bloque Seguridad de abajo.')
+         :L('Ainda não aparece verificado. Toque no link do e-mail mais recente (confira spam) e depois em conferir de novo.','Not verified yet. Tap the link in the newest email (check spam), then check again.','Aún no aparece verificado. Toca el enlace del correo más reciente (revisa spam) y revisa de nuevo.'),ok);
+  });
+ }))});
+ box.querySelectorAll('[data-recovery-email-send]').forEach(function(recBtn){recBtn.addEventListener('click',busy(function(){
+  var wrap=recBtn.closest('[data-email-recovery]');var inp=wrap?wrap.querySelector('[name="recoveryEmailInput"]'):null;
+  var email=String(inp&&inp.value||'').trim().toLowerCase();
+  if(!validEmail(email))throw{code:'lunexia/invalid-recovery-email'};
+  if(email===String(fbUser&&fbUser.email||'').toLowerCase())throw{code:'lunexia/same-email'};
+  return initModular().then(function(api){
+   if(!api||!modAuth.currentUser)throw{code:'lunexia/cloud-unavailable'};
+   if(typeof api.verifyBeforeUpdateEmail!=='function')throw{code:'lunexia/cloud-unavailable'};
+   return api.verifyBeforeUpdateEmail(modAuth.currentUser,email).then(function(){
+    if(db&&fbUser)userRef().collection('meta').doc('profile').set({recoveryEmail:email,recoveryEmailAt:Date.now()},{merge:true}).catch(function(){});
+    msg(L('Link de verificação enviado para '+email+'. Toque no link desse e-mail; depois volte e toque em Já verifiquei — conferir. Esse e-mail passa a ser o da sua conta.','Verification link sent to '+email+'. Tap the link in that email, then come back and tap I verified — check. That email becomes your account email.','Enlace de verificación enviado a '+email+'. Toca el enlace de ese correo; después vuelve y toca Ya verifiqué — revisar. Ese correo pasa a ser el de tu cuenta.'),true);
+   });
+  });
+ }))});
+ box.querySelectorAll('[data-recovery-phone-help]').forEach(function(phoneBtn){phoneBtn.addEventListener('click',busy(function(){
+  var wrap=phoneBtn.closest('[data-email-recovery]');var inp=wrap?wrap.querySelector('[name="recoveryPhoneInput"]'):null;
+  var phone=String(inp&&inp.value||'').trim();var digits=phone.replace(/\D/g,'');
+  if(digits.length<10||digits.length>15)throw{code:'lunexia/invalid-recovery-phone'};
+  var save=(db&&fbUser)?userRef().collection('meta').doc('profile').set({recoveryPhone:phone.slice(0,20),recoveryPhoneAt:Date.now()},{merge:true}).catch(function(){}):Promise.resolve();
+  return save.then(function(){
+   var text=L('Olá, suporte Lunexia! Não recebi o e-mail de verificação da minha conta '+(fbUser&&fbUser.email||'')+'. Meu número de recuperação é '+phone+'. Podem me ajudar a verificar a conta?','Hello Lunexia support! I did not receive the verification email for my account '+(fbUser&&fbUser.email||'')+'. My recovery number is '+phone+'. Can you help me verify my account?','¡Hola, soporte Lunexia! No recibí el correo de verificación de mi cuenta '+(fbUser&&fbUser.email||'')+'. Mi número de recuperación es '+phone+'. ¿Pueden ayudarme a verificar la cuenta?');
+   window.open('https://wa.me/5538997407316?text='+encodeURIComponent(text),'_blank','noopener');
+   msg(L('Número de recuperação salvo. Abrimos o WhatsApp do suporte: confira a mensagem e toque em enviar. Não enviamos código por SMS.','Recovery number saved. We opened support on WhatsApp: check the message and tap send. We do not send SMS codes.','Número de recuperación guardado. Abrimos el WhatsApp de soporte: revisa el mensaje y toca enviar. No enviamos código por SMS.'),true);
+  });
+ }))});
  var enrollForm=box.querySelector('[data-mfa-enroll-form]');
  if(enrollForm)enrollForm.addEventListener('submit',busy(function(){
   var code=String(enrollForm.code.value||'').replace(/\D/g,'');
@@ -1009,7 +1083,7 @@ function panelEditing(){
   var ae=document.activeElement;
   if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))editing=true;
   else box.querySelectorAll('input').forEach(function(inp){
-   if(inp.value&&(inp.type==='password'||inp.name==='code'||inp.name==='password'))editing=true;
+   if(inp.value&&(inp.type==='password'||inp.name==='code'||inp.name==='password'||inp.name==='recoveryEmailInput'||inp.name==='recoveryPhoneInput'))editing=true;
   });
  });
  return editing;
@@ -1046,7 +1120,7 @@ function renderPanels(force){
 function injectPanels(){
  /* v132: nada na entrada/criar/login/recuperar. Só Configurações → Conta/Privacidade. */
  document.querySelectorAll('.lx-gate [data-lx-cloud-panel], #lxGate [data-lx-cloud-panel], .lx-local-divider').forEach(function(el){el.remove()});
- document.querySelectorAll('[data-lx-settings-panel="privacy"],[data-lx-settings-panel="account"]').forEach(function(host){
+ document.querySelectorAll('[data-lx-settings-panel="security"],[data-lx-settings-panel="account"],[data-lx-settings-panel="privacy"]').forEach(function(host){
   if(!host.querySelector('[data-lx-cloud-panel]')){
    var p=document.createElement('section');p.className='lx-cloud';p.dataset.lxCloudPanel='1';
    host.appendChild(p);
@@ -1132,6 +1206,6 @@ window.LunexiaCloud={
  status:function(){return{status:lastStatus,error:lastError,configured:validConfig(config),signedIn:!!fbUser,quota:quota}},
  signInGoogle:signInGoogle,signInGoogleRedirect:signInGoogleRedirect,signInEmail:signInEmail,createOrSignInEmail:createOrSignInEmail,resetPassword:resetPassword,signOut:signOutCloud,friendlyError:friendlyError,deleteAccount:deleteAccount,
  syncNow:syncNow,deleteCloudData:deleteCloudData,renderPanels:renderPanels,mfaStatus:function(){return mfaStatusCache},adminStatus:function(){return adminStatusCache},partnerStatus:function(){return partnerStatusCache},initModular:initModular,
- _test:{validConfig:validConfig,friendlyError:friendlyError,makeRecoveryCodes:makeRecoveryCodes,sha256Hex:sha256Hex,mfaPanelHtml:mfaPanelHtml,adminAccess:adminAccess,adminPanelHtml:adminPanelHtml,partnerAccess:partnerAccess,partnerPanelHtml:partnerPanelHtml,androidShellVersion:androidShellVersion,isAndroidWebView:isAndroidWebView,stripSecrets:stripSecrets,cleanProject:cleanProject,eligible:eligible,chunksOf:chunksOf,hash:hash,conflictCopy:conflictCopy}
+ _test:{validConfig:validConfig,friendlyError:friendlyError,makeRecoveryCodes:makeRecoveryCodes,sha256Hex:sha256Hex,mfaPanelHtml:mfaPanelHtml,emailVerifyHtml:emailVerifyHtml,recoveryVerifyHtml:recoveryVerifyHtml,validEmail:validEmail,adminAccess:adminAccess,adminPanelHtml:adminPanelHtml,partnerAccess:partnerAccess,partnerPanelHtml:partnerPanelHtml,androidShellVersion:androidShellVersion,isAndroidWebView:isAndroidWebView,stripSecrets:stripSecrets,cleanProject:cleanProject,eligible:eligible,chunksOf:chunksOf,hash:hash,conflictCopy:conflictCopy}
 };
 })();

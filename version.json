@@ -1,8 +1,8 @@
 {
   "product": "Lunexia",
-  "version": 192,
-  "cache": "lunexia-v192",
+  "version": 193,
+  "cache": "lunexia-v193",
   "minAndroidShell": "2.0",
   "androidShell": "2.1",
-  "note": "Notificacoes so apos conta criada e so da conta de cada usuario (chave por conta, sem visitante, sem vazar entre contas). Inclui v191 digitacao MFA. Cidade renumerar v193+."
+  "note": "Reenviar verificacao visivel + Ja verifiquei-conferir + Seguranca/MFA + alternativas se e-mail nao chega: e-mail de recuperacao (verifyBeforeUpdateEmail) e numero de recuperacao com ajuda WhatsApp, sem SMS. Cidade renumerar v194+."
 }
