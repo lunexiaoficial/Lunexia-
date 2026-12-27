@@ -1,6 +1,6 @@
 rules_version = '2';
 // Lunexia v186 — cada cliente só acessa a própria nuvem.
-// Papéis admin por custom claim do servidor: admin == 'chefe' | 'gerente',
+// Papéis admin por custom claim do servidor: admin == 'chefe' | 'vice-chefe' | 'gerente' (Amanda > Rhuan vice-chefe > gerente),
 // sempre com e-mail verificado. MFA é exigido na entrada pelo Identity Platform
 // quando o fator está cadastrado; a claim só é concedida a conta com MFA ativo.
 // Publicar no Firebase Console > Firestore Database > Regras (passo manual).
@@ -16,8 +16,9 @@ service cloud.firestore {
         ? request.auth.token.admin : '';
     }
     function isChefe() { return adminRole() == 'chefe'; }
+    function isViceChefe() { return adminRole() == 'vice-chefe'; }
     function isGerente() { return adminRole() == 'gerente'; }
-    function isAdmin() { return isChefe() || isGerente(); }
+    function isAdmin() { return isChefe() || isViceChefe() || isGerente(); }
     function isPartner() {
       return request.auth != null
         && request.auth.token.email_verified == true
@@ -58,7 +59,7 @@ service cloud.firestore {
         && request.resource.data.payload is string
         && request.resource.data.payload.size() <= 450000;
     }
-    // Registro admin (auditoria): gerente lê e anota; só chefe apaga/altera.
+    // Registro admin (auditoria): vice-chefe/gerente lê e anota; só chefe apaga/altera (vice nunca apaga/revoga a chefe).
     match /admin/{docId} {
       allow read: if isAdmin();
       allow create: if isAdmin()

@@ -1,8 +1,8 @@
 {
   "product": "Lunexia",
-  "version": 189,
-  "cache": "lunexia-v189",
+  "version": 190,
+  "cache": "lunexia-v190",
   "minAndroidShell": "2.0",
   "androidShell": "2.1",
-  "note": "Acesso parceiro teste revogavel sem admin/senha, feedback proprio. Cidade renumerar v190+."
+  "note": "Vice-chefe Rhuan admin revogavel (Amanda chefe > vice-chefe > gerente), claim apos conta verificada+MFA. Cidade renumerar v191+."
 }

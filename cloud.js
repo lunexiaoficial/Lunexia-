@@ -669,11 +669,11 @@ function strongConfirm(kind){
  return typed!==null&&String(typed).trim().toUpperCase()===word;
 }
 
-/* --- Papéis admin v186: claim do servidor (chefe|gerente) + e-mail verificado + MFA.
+/* --- Papéis admin v186: claim do servidor (chefe|vice-chefe|gerente) — hierarquia Amanda chefe > Rhuan vice-chefe > gerente + e-mail verificado + MFA.
    Nenhum e-mail admin no código público; quem concede/revoga é o servidor (custom claims). --- */
 function adminAccess(claims,verified,mfaCount){
  var role=claims&&typeof claims.admin==='string'?claims.admin:'';
- if(role!=='chefe'&&role!=='gerente')return{role:'',allowed:false,missing:[]};
+ if(role!=='chefe'&&role!=='vice-chefe'&&role!=='gerente')return{role:'',allowed:false,missing:[]};
  var missing=[];
  if(!verified)missing.push('email');
  if(!mfaCount)missing.push('mfa');
@@ -719,6 +719,8 @@ function adminPanelHtml(){
  var a=adminStatusCache;
  var title=a.role==='chefe'
   ?L('👑 Área Admin Chefe','👑 Chief Admin area','👑 Área Admin Jefa')
+  :a.role==='vice-chefe'
+  ?L('⭐ Área Admin Vice-Chefe','⭐ Vice-Chief Admin area','⭐ Área Admin Vicejefe')
   :L('🌙 Área Admin Gerente','🌙 Manager Admin area','🌙 Área Admin Gerente');
  var h='<div class="lx-cloud-danger"><p><strong>'+esc(title)+'</strong><br><small>';
  if(!a.allowed){
@@ -726,8 +728,11 @@ function adminPanelHtml(){
    a.missing.map(function(m){return m==='email'?L('verificar e-mail','verify email','verificar correo'):L('ativar MFA','enable MFA','activar MFA')}).join(' · ')+
    L('. Use o bloco Segurança acima e depois toque em conferir de novo.','. Use the Security block above, then tap check again.','. Usa el bloque Seguridad de arriba y luego toca revisar de nuevo.'))+'</small></p>';
  }else if(a.role==='chefe'){
-  h+=esc(L('Poder total: conceder/revogar gerente, preços, auditoria e apagar. A gerente nunca apaga a chefe nem concede admin.','Full power: grant/revoke manager, pricing, audit and deletion. The manager never deletes the chief or grants admin.','Poder total: conceder/revocar gerente, precios, auditoría y borrar. La gerente nunca borra a la jefa ni concede admin.'))+'</small></p>';
+  h+=esc(L('Poder total: conceder/revogar vice-chefe e gerente, preços, auditoria e apagar. A gerente nunca apaga a chefe nem concede admin.','Full power: grant/revoke vice-chief and manager, pricing, audit and deletion. The manager never deletes the chief or grants admin.','Poder total: conceder/revocar vicejefe y gerente, precios, auditoría y borrar. La gerente nunca borra a la jefa ni concede admin.'))+'</small></p>';
   h+='<p class="lx-cloud-ok">✅ '+esc(L('Admin Chefe ativo (e-mail verificado + MFA).','Chief Admin active (verified email + MFA).','Admin Jefa activa (correo verificado + MFA).'))+'</p>';
+ }else if(a.role==='vice-chefe'){
+  h+=esc(L('Vice-dono/vice-chefe, abaixo da Amanda chefe e acima da gerente: operação, suporte, publicar, testar e auditoria. Sem apagar, rebaixar ou revogar a chefe, sem mudar preço sozinho e sem conceder admin. Revogável pela chefe.','Vice-owner/vice-chief, below chief Amanda and above the manager: operations, support, publishing, testing and audit. Cannot delete, demote or revoke the chief, change pricing alone or grant admin. Revocable by the chief.','Vicepropietario/vicejefe, debajo de la jefa Amanda y encima de la gerente: operación, soporte, publicar, probar y auditoría. Sin borrar, degradar ni revocar a la jefa, sin cambiar precios solo ni conceder admin. Revocable por la jefa.'))+'</small></p>';
+  h+='<p class="lx-cloud-ok">✅ '+esc(L('Admin Vice-Chefe ativo (e-mail verificado + MFA).','Vice-Chief Admin active (verified email + MFA).','Admin Vicejefe activo (correo verificado + MFA).'))+'</p>';
  }else{
   h+=esc(L('Operação: suporte, publicar e testar. Sem apagar a chefe, sem mudar preço sozinha e sem conceder admin. Revogável pela chefe.','Operations: support, publishing and testing. Cannot delete the chief, change pricing alone or grant admin. Revocable by the chief.','Operación: soporte, publicar y probar. Sin borrar a la jefa, sin cambiar precios sola y sin conceder admin. Revocable por la jefa.'))+'</small></p>';
   h+='<p class="lx-cloud-ok">✅ '+esc(L('Admin Gerente ativo (e-mail verificado + MFA).','Manager Admin active (verified email + MFA).','Admin Gerente activa (correo verificado + MFA).'))+'</p>';

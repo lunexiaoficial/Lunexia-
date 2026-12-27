@@ -136,11 +136,11 @@ async function checkIntegrity(slot) {
 }
 function adminAllowed() {
   try { var a = window.LunexiaCloud && window.LunexiaCloud.adminStatus && window.LunexiaCloud.adminStatus();
-    return !!(a && a.allowed && (a.role === 'chefe' || a.role === 'gerente')); } catch (e) { return false; }
+    return !!(a && a.allowed && (a.role === 'chefe' || a.role === 'vice-chefe' || a.role === 'gerente')); } catch (e) { return false; }
 }
 function renderInto(slot, opts) {
   if (!slot) return;
-  /* v187: administracao so chefe/gerente (claim+e-mail verificado+MFA). Cliente comum: nada. */
+  /* v187: administracao so chefe/vice-chefe/gerente (claim+e-mail verificado+MFA). Cliente comum: nada. */
   if (!adminAllowed()) { slot.innerHTML = ''; slot.hidden = true;
     if (!slot.__lxAdminWait) { slot.__lxAdminWait = setInterval(function () {
       if (adminAllowed()) { clearInterval(slot.__lxAdminWait); slot.__lxAdminWait = null; slot.hidden = false; renderInto(slot, opts); }
